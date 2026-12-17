@@ -365,9 +365,17 @@ void EEPROMScan(INT32 nAction, INT32* pnMin)
 		ba.szName	= "Serial Buffer";
 		BurnAcb(&ba);
 
-		if (nAction & ACB_RUNAHEAD) {
-			// we _must_ scan eeprom data when in RunAhead mode or corruption is a possibility
-			ScanVar(eeprom_data, MEMORY_SIZE, "eeprom_data");
+		// The EEPROM's contents, which a game writes as it runs, in every state and after every
+		// other area, so a state written without them keeps its layout and any state loads in
+		// any context. A load back within the same run (run-ahead, rollback netplay) puts them
+		// back, or the frames after it read what a later frame wrote; any other load leaves the
+		// EEPROM as it is, so that loading a state does not undo the settings and scores the
+		// game saved since.
+		if ((nAction & ACB_WRITE) && !(nAction & (ACB_RUNAHEAD | ACB_2RUNAHEAD | ACB_NET_OPT))) {
+			static UINT8 eeprom_data_unused[MEMORY_SIZE];
+			ScanVarAtEnd(eeprom_data_unused, MEMORY_SIZE, (char*)"eeprom_data");
+		} else {
+			ScanVarAtEnd(eeprom_data, MEMORY_SIZE, (char*)"eeprom_data");
 		}
 
 		SCAN_VAR(serial_count);

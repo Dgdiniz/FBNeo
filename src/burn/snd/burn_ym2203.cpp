@@ -759,6 +759,27 @@ void BurnYM2203Scan(INT32 nAction, INT32* pnMin)
 	if (nAction & ACB_DRIVER_DATA) {
 		SCAN_VAR(nYM2203Position);
 		SCAN_VAR(nAY8910Position);
+
+		YM2203ScanAtEnd();								// what the FM part's post-load cannot rebuild
+
+		// The resampler's place between two chip samples, and the samples carried into the
+		// next frame with the four before them it interpolates from: without them a frame
+		// after a state load renders another number of chip samples than the same frame run
+		// straight through, and the chips' state and sound part.
+		SCAN_VAR_AT_END(nFractionalPosition);
+		if (pBuffer) {
+			for (INT32 i = 0; i < 4 * nNumChips; i++) {
+				// one buffer of the FM part and three of the SSG part a chip; the samples past
+				// the carried ones are rendered again next frame: cleared, they leave nothing
+				// of an earlier frame in the state
+				INT32 nPosition = (i & 3) ? nAY8910Position : nYM2203Position;
+				INT32 nCarried = 4 + (nPosition < 0 ? 0 : nPosition);
+				if (nCarried < 64) {
+					memset(pBuffer + i * 4096 + nCarried, 0, (64 - nCarried) * sizeof(INT16));
+				}
+				ScanVarAtEnd(pBuffer + i * 4096, 64 * sizeof(INT16), (char*)"YM2203 carried samples");
+			}
+		}
 	}
 }
 

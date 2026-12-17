@@ -195,6 +195,7 @@ size_t retro_get_memory_size(unsigned id)
 static UINT8 *pStateBuffer;
 static UINT32 nStateLen;
 static UINT32 nStateTmpLen;
+static UINT32 nStateLoadLen; // the size of the state being loaded
 
 static int StateWriteAcb(BurnArea *pba)
 {
@@ -209,8 +210,15 @@ static int StateWriteAcb(BurnArea *pba)
 
 static int StateReadAcb(BurnArea *pba)
 {
+	// A state written before the areas scanned at the end were saved ends where they begin:
+	// they keep the values they have, as they did in the build that wrote such a state
+	if (bBurnScanningAtEnd && nStateTmpLen == nStateLoadLen) {
+		return 0;
+	}
+
 	nStateTmpLen += pba->nLen;
-	if (nStateTmpLen > nStateLen)
+	// never read past the end of the state given
+	if (nStateTmpLen > nStateLoadLen)
 		return 1;
 	memcpy(pba->Data, pStateBuffer, pba->nLen);
 	pStateBuffer += pba->nLen;
@@ -375,6 +383,7 @@ bool retro_unserialize(const void *data, size_t size)
 
 	BurnAcb = StateReadAcb;
 	pStateBuffer = (UINT8*)data;
+	nStateLoadLen = size;
 
 	LibretroAreaScan(nAction);
 

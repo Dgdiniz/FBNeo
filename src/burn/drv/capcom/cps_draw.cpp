@@ -2,6 +2,7 @@
 // CPS - Draw
 
 UINT8 CpsRecalcPal = 0;			// Flag - If it is 1, recalc the whole palette
+INT32 bCpsSavePalFromState = 0;
 
 static INT32 LayerCont;
 INT32 nStartline, nEndline;
@@ -499,7 +500,9 @@ static void DoDraw(INT32 Recalc)
 {
 	CtvReady();								// Point to correct tile drawing functions
 
-	if (CpsRecalcPal || bCpsUpdatePalEveryFrame) GetPalette(0, 6);
+	// After a state load the palette latch is the state's when the state holds it; one written
+	// before it was saved leaves only the palette RAM to take it from
+	if ((CpsRecalcPal && !bCpsSavePalFromState) || bCpsUpdatePalEveryFrame) GetPalette(0, 6);
 	if (Recalc || bCpsUpdatePalEveryFrame) CpsPalUpdate(CpsSavePal);		// recalc whole palette if needed
 
 	CpsClearScreen();
@@ -512,6 +515,7 @@ INT32 CpsDraw()
 	DoDraw(CpsRecalcPal);
 
 	CpsRecalcPal = 0;
+	bCpsSavePalFromState = 0;
 	return 0;
 }
 

@@ -778,6 +778,13 @@ INT32 QscScan(INT32 nAction)
 	ba.szName	= szName;
 	BurnAcb(&ba);
 
+	// The resampler's place between two chip samples and the chip samples it interpolates:
+	// without them the chip steps on other output samples after a state load, and the
+	// sound and the chip's state part from those of a machine that ran straight through.
+	// nPos needs no saving: every frame starts it again.
+	SCAN_VAR_AT_END(nDelta);
+	SCAN_VAR_AT_END(interpolate_buffer);
+
 	return 0;
 }
 

@@ -308,6 +308,7 @@ extern CpsRWSoundCommandCallback CpsRWSoundCommandCallbackFunction;
 
 // cps_draw.cpp
 extern UINT8 CpsRecalcPal;				// Flag - If it is 1, recalc the whole palette
+extern INT32 bCpsSavePalFromState;		// CpsSavePal was restored from a state, so it is the palette to draw
 extern INT32 nCpsLcReg;							// Address of layer controller register
 extern INT32 CpsLayEn[6];							// bits for layer enable
 extern INT32 nStartline, nEndline;				// specify the vertical slice of the screen to render
@@ -416,6 +417,7 @@ extern Cps1ObjDrawCallback Cps1ObjDrawCallbackFunction;
 INT32  CpsObjInit();
 INT32  CpsObjExit();
 INT32  CpsObjGet();
+void CpsObjScanAtEnd();
 INT32 FcrashObjGet();
 INT32 KodbObjGet();
 INT32 DinopicObjGet();

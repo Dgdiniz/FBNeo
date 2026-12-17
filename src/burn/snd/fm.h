@@ -170,6 +170,11 @@ UINT8 YM2203Read(int n,int a);
 */
 int YM2203TimerOver(int n, int c);
 
+/*
+** Pass the state the YM2203 post-load cannot rebuild to ScanVarAtEnd() (state.h)
+*/
+void YM2203ScanAtEnd(void);
+
 #endif /* BUILD_YM2203 */
 
 #if BUILD_YM2608

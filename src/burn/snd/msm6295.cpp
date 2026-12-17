@@ -157,6 +157,13 @@ void MSM6295Scan(INT32 , INT32 *)
 	{
 		ScanVar(&MSM6295[nChip], STRUCT_SIZE_HELPER(struct MSM6295Struct, nSampleInfo), "MSM6295 Chip");
 		SCAN_VAR(nMSM6295Status[nChip]);
+
+		// The resampler's place between two chip samples decides on which output sample the
+		// chip steps, so when a sample ends and its status bit clears; the two samples are
+		// the ones it interpolates between.
+		SCAN_VAR_AT_END(MSM6295[nChip].nFractionalPosition);
+		SCAN_VAR_AT_END(nPreviousSample[nChip]);
+		SCAN_VAR_AT_END(nCurrentSample[nChip]);
 	}
 }
 

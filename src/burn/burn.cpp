@@ -1162,10 +1162,32 @@ UINT32 (__cdecl *BurnHighCol) (INT32 r, INT32 g, INT32 b, INT32 i) = BurnHighCol
 static INT32 __cdecl DefAcb (struct BurnArea* /* pba */) { return 1; }
 INT32 (__cdecl *BurnAcb) (struct BurnArea* pba) = DefAcb;
 
+// The areas ScanVarAtEnd() was given during a scan, passed on when it ends.
+#define MAX_AREAS_AT_END	256
+static struct BurnArea AreasAtEnd[MAX_AREAS_AT_END];
+static INT32 nAreasAtEnd = 0;
+INT32 bBurnScanningAtEnd = 0;
+
+void ScanVarAtEnd(void* pv, INT32 nSize, char* szName)
+{
+	if (nAreasAtEnd >= MAX_AREAS_AT_END) {
+		bprintf(PRINT_ERROR, _T("ScanVarAtEnd(): more than %d areas, %hs left out\n"), MAX_AREAS_AT_END, szName);
+		return;
+	}
+
+	struct BurnArea* pba = &AreasAtEnd[nAreasAtEnd++];
+	memset(pba, 0, sizeof(*pba));
+	pba->Data   = pv;
+	pba->nLen   = nSize;
+	pba->szName = szName;
+}
+
 // Scan driver data
 INT32 BurnAreaScan(INT32 nAction, INT32* pnMin)
 {
 	INT32 nRet = 0;
+
+	nAreasAtEnd = 0;
 
 	// Handle any MAME-style variables
 	if (nAction & ACB_DRIVER_DATA) {
@@ -1184,6 +1206,14 @@ INT32 BurnAreaScan(INT32 nAction, INT32* pnMin)
 		HiscoreScan(nAction, pnMin);
 	}
 #endif
+
+	// Last, the areas states written before them do not hold: such a state keeps its layout
+	bBurnScanningAtEnd = 1;
+	for (INT32 i = 0; i < nAreasAtEnd; i++) {
+		BurnAcb(&AreasAtEnd[i]);
+	}
+	bBurnScanningAtEnd = 0;
+	nAreasAtEnd = 0;
 
 	return nRet;
 }

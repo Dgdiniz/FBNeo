@@ -355,5 +355,22 @@ void BurnYM3812Scan(INT32 nAction, INT32* pnMin)
 	
 	if (nAction & ACB_DRIVER_DATA) {
 		SCAN_VAR(nYM3812Position);
+
+		// The resampler's place between two chip samples, and the samples carried into the
+		// next frame with the four before them it interpolates from: without them a frame
+		// after a state load renders another number of chip samples than the same frame run
+		// straight through, and the chip's state and sound part.
+		SCAN_VAR_AT_END(nFractionalPosition);
+		if (pBuffer) {
+			for (INT32 i = 0; i < nNumChips; i++) {
+				// the samples past the carried ones are rendered again next frame: cleared, they
+				// leave nothing of an earlier frame in the state
+				INT32 nCarried = 4 + (nYM3812Position < 0 ? 0 : nYM3812Position);
+				if (nCarried < 64) {
+					memset(pBuffer + i * 4096 + nCarried, 0, (64 - nCarried) * sizeof(INT16));
+				}
+				ScanVarAtEnd(pBuffer + i * 4096, 64 * sizeof(INT16), (char*)"YM3812 carried samples");
+			}
+		}
 	}
 }

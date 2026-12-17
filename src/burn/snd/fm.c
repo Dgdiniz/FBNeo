@@ -104,6 +104,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <math.h>
 
 #ifndef __RAINE__
@@ -2462,6 +2463,40 @@ static void YM2203_save_state(void)
 
 	}
 	state_save_register_func_postload(YM2203_postload);
+}
+
+/* The YM2203 post-load writes the registers again: that sets each SSG-EG output flag back to the
+   start of its envelope, and has the key scales, the envelope rates and the phase steps computed
+   again, from key codes no state holds. Those follow from the registers at the last write that
+   changed them, not from the registers now, so computed again they can differ from the machine's.
+   Scanned at the end of the state, after the post-load, they are the state's again, and nothing
+   is computed. */
+static void FM_channels_scan_at_end(FM_CH *CH, int num_ch)
+{
+	int ch, slot;
+
+	for (ch = 0; ch < num_ch; ch++, CH++)
+	{
+		ScanVarAtEnd(&CH->kcode, sizeof(CH->kcode), "FM kcode");
+
+		for (slot = 0; slot < 4; slot++)
+		{
+			FM_SLOT *SLOT = &CH->SLOT[slot];
+
+			ScanVarAtEnd(&SLOT->ksr, sizeof(SLOT->ksr), "FM ksr");
+			ScanVarAtEnd(&SLOT->Incr, sizeof(SLOT->Incr), "FM Incr");
+			/* eg_sh_ar to ssgn: the eight rates, the SSG-EG shape and its output flag */
+			ScanVarAtEnd(&SLOT->eg_sh_ar, offsetof(FM_SLOT, ssgn) + sizeof(SLOT->ssgn) - offsetof(FM_SLOT, eg_sh_ar), "FM rates and SSG-EG");
+		}
+	}
+}
+
+void YM2203ScanAtEnd(void)
+{
+	int num;
+
+	for (num = 0; num < YM2203NumChips; num++)
+		FM_channels_scan_at_end(FM2203[num].CH, 3);
 }
 #endif /* _STATE_H */
 

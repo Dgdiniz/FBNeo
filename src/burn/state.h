@@ -73,6 +73,13 @@ C_INLINE static void ScanVar(void* pv, INT32 nSize, char* szName)
 // scan a memory offset - to safely state-ify pointers (see burn/drv/neogeo/neo_run.cpp or cpu/tlcs900/tlcs900.cpp)
 #define SCAN_OFF(x, y, a) { INT32 n = x - y; ScanVar(&n, sizeof(n), #x); if (a & ACB_WRITE) { x = y + n; } }
 
+// Scan an area that states written before it was saved do not hold. BurnAreaScan passes
+// these areas on after all the others, so such a state keeps its layout and ends where
+// they begin; bBurnScanningAtEnd is set while they are passed on.
+void ScanVarAtEnd(void* pv, INT32 nSize, char* szName); // burn.cpp
+extern INT32 bBurnScanningAtEnd;
+#define SCAN_VAR_AT_END(x) ScanVarAtEnd(&x, sizeof(x), #x)
+
 #ifdef OSD_CPU_H
  /* wrappers for the MAME savestate functions (used by the FM sound cores) */
  void state_save_register_func_postload(void (*pFunction)());

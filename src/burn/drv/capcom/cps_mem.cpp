@@ -541,6 +541,21 @@ INT32 CpsAreaScan(INT32 nAction, INT32 *pnMin)
 
 		CpsRwScan();									// scan cps_rw.cpp stuff
 
+		CpsObjScanAtEnd();								// the sprite lists the next frames draw
+
+		// The palette of the last palette DMA, which the next frame draws: without it the first
+		// frame drawn after a state load takes the palette RAM as it is at the load. A state says
+		// it holds the palette; one written before it was saved leaves bCpsSavePalFromState
+		// clear, and the draw takes the RAM as before. Saving changes nothing the draw reads.
+		ScanVarAtEnd(CpsSavePal, 0x2000, (char*)"CpsSavePal");
+		if (nAction & ACB_WRITE) {
+			bCpsSavePalFromState = 0;
+			SCAN_VAR_AT_END(bCpsSavePalFromState);
+		} else {
+			static INT32 bStateHoldsSavePal = 1;
+			ScanVarAtEnd(&bStateHoldsSavePal, sizeof(bStateHoldsSavePal), (char*)"bCpsSavePalFromState");
+		}
+
 		if (Cps2Turbo) {
 			BurnSampleScan(nAction, pnMin);
 		}

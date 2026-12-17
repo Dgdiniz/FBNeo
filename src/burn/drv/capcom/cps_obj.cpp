@@ -162,6 +162,28 @@ INT32 CpsObjExit()
 	return 0;
 }
 
+// The sprite lists fetched in the frames before, of which the next frame draws the earliest:
+// without them the first frame drawn after a state load shows the sprites of the frame that
+// ran before the load. The entries past a list's end are never drawn: cleared, they leave
+// nothing of an earlier frame in the state.
+void CpsObjScanAtEnd()
+{
+	if (ObjMem == NULL) {
+		return;
+	}
+
+	for (INT32 i = 0; i < nFrameCount; i++) {
+		if (of[i].nCount < nMax) {
+			memset(of[i].Obj + (of[i].nCount << 3), 0, (nMax - of[i].nCount) << 3);
+		}
+		SCAN_VAR_AT_END(of[i].nShiftX);
+		SCAN_VAR_AT_END(of[i].nShiftY);
+		SCAN_VAR_AT_END(of[i].nCount);
+	}
+	SCAN_VAR_AT_END(nGetNext);
+	ScanVarAtEnd(ObjMem, (nMax << 3) * nFrameCount, (char*)"CpsObj");
+}
+
 // Get CPS sprites into Obj
 INT32 CpsObjGet()
 {
